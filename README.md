@@ -1,82 +1,95 @@
-# EPP Client
+# epp-ruby
 
-[![Build Status](https://travis-ci.org/m247/epp-client.svg?branch=master)](https://travis-ci.org/m247/epp-client)
+Ruby client for communicating with EPP (Extensible Provisioning Protocol) services. Supports domain, contact, and host management including transfer handshake and domain listing.
 
-Client for communicating with EPP services
+Maintained fork of [railsguru/epp-client](https://github.com/railsguru/epp-client) with additional features and fixes.
 
 ## Installation
 
 Add this line to your application's Gemfile:
 
-    gem 'epp-client'
+```ruby
+gem 'epp-ruby'
+```
 
-And then execute:
+Or install it yourself:
 
-    $ bundle
-
-Or install it yourself as:
-
-    $ gem install epp-client
-
-## Version 2.0.0
-
-The version has been bumped to 2.0.0 due to the introduction of a backwards incompatible change.
-
-* `EPP::Domain::InfoResponse#status` now returns an array of statuses as part of m247/epp-client#7.
+```
+$ gem install epp-ruby
+```
 
 ## Usage
 
-    client = EPP::Client.new('username', 'password', 'epp.server.com')
-    client.hello
-    puts client.last_request.to_s(:indent => 2)
-    puts client.last_response.to_s(:indent => 2)
+```ruby
+require 'epp-ruby'
 
-The old `method_missing` behaviour has been removed and replaced with defined
-methods for handling each of the distinct EPP commands.
+client = EPP::Client.new('username', 'password', 'epp.server.com')
+client.hello
+```
 
-* `check`
-* `create`
-* `delete`
-* `info`
-* `renew`
-* `transfer`
-* `update`
-* `poll`
-* `ack`
+### Domain Check
 
-each of these methods, with the exception of `poll` and `ack`, accept two arguments.
-Those arguments are a `payload` and an optional `extension`. The majority of the
-common `domain`, `contact` and `host` payloads have been defined already.
+```ruby
+resp  = client.check EPP::Domain::Check.new('example.com', 'example.net')
+check = EPP::Domain::CheckResponse.new(resp)
+check.available?('example.com') #=> true
+check.available?('example.net') #=> false
+```
 
-### Domain Check Example
+### Domain Info
 
-    resp  = client.check EPP::Domain::Check.new('example.com', 'example.net', 'example.org')
-    check = EPP::Domain::CheckResponse.new(resp)
-    check.available?('example.com') #=> true
-    check.available?('example.net') #=> false
-    check.available?('example.org') #=> false
+```ruby
+resp = client.info EPP::Domain::Info.new('example.com')
+info = EPP::Domain::InfoResponse.new(resp)
+info.name         #=> "example.com"
+info.nameservers  #=> [{"name"=>"ns1.example.net"}]
+```
 
-### Domain Information Example
+### Domain Create
 
-    resp = client.info EPP::Domain::Info.new('example.com')
-    info = EPP::Domain::InfoResponse.new(resp)
-    info.name #=> "example.com"
-    info.nameservers #=> [{"name"=>"ns1.example.net"},{"name"=>"ns2.example.net"}]
+```ruby
+resp = client.create EPP::Domain::Create.new('example.com', period: 1, unit: 'y',
+  nameservers: ['ns1.example.net', 'ns2.example.net'],
+  registrant: 'contact-id',
+  auth_info: 'secret123')
+create = EPP::Domain::CreateResponse.new(resp)
+```
 
-### Payload an Extension API
+### Domain Transfer
 
-The objects which are passed to the `client` methods need to adhere to the following
-API in order to be successfully marshalled by the `client` into the required XML
-document.
+```ruby
+resp = client.transfer EPP::Domain::Transfer.new('example.com', 'auth-code', op: 'request')
+```
 
-* `name` to specify the EPP command name. Required.
-* `to_xml` returns an `XML::Document`. Required.
-* `set_namespaces` to receive `XML::Namespace` objects from the parent. Optional.
+### Domain List
 
-## Contributing
+```ruby
+resp = client.list EPP::Domain::List.new
+```
 
-1. Fork it
-2. Create your feature branch (`git checkout -b my-new-feature`)
-3. Commit your changes (`git commit -am 'Added some feature'`)
-4. Push to the branch (`git push origin my-new-feature`)
-5. Create new Pull Request
+### Transfer Handshake (Accept/Reject)
+
+```ruby
+resp = client.transfer_handshake EPP::Commands::TransferHandshake.new('example.com', op: 'approve')
+```
+
+## Available Commands
+
+* `check` — check domain/contact/host availability
+* `create` — register domains, contacts, or hosts
+* `delete` — remove domains, contacts, or hosts
+* `info` — query domain/contact/host details
+* `renew` — renew domain registration
+* `transfer` — initiate or query domain transfers
+* `transfer_handshake` — accept or reject pending transfers
+* `update` — modify domains, contacts, or hosts
+* `poll` / `ack` — poll for and acknowledge messages
+* `list` — list domains
+
+## History
+
+This gem is a maintained fork of [epp-client](https://github.com/railsguru/epp-client) (v2.1.0) by Geoff Garside, which has been inactive since 2014. It adds transfer handshake support, domain listing, improved domain create/renew, and various bug fixes.
+
+## License
+
+MIT
